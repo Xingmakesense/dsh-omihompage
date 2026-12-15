@@ -63,6 +63,32 @@ One directory, `<DSH_HOME>/storages/dsh-omihompage/` (`DSH_HOME` defaults to `~/
 
 Nothing runs in the background. Every reading is taken on demand when a card is open or the tool is called; a hidden card polls nothing, and a card covered by another card's expanded page stops its timer until it is visible again. The GitHub workbench (and its one runtime dependency, `undici`, used so the proxy environment is honoured) is loaded on the first GitHub call, so a profile that keeps the GitHub cards hidden never loads it.
 
+## No dependencies, and built to survive a host update
+
+The package declares **no hard dependency**. The configuration schema imports
+`@deepseek-ai/schemastery` defensively and falls back to a built-in shape, so the
+Plugins-page switch exists even on a host that does not provide the peer; `undici`
+is an optional proxy accelerator, and without it a GitHub request uses the
+runtime's own `fetch`. `test/standalone.mjs` proves this by loading the whole host
+half with the dependency tree moved out of the way.
+
+The surface is split so a host change has one place to land:
+
+| Path | Owns |
+| --- | --- |
+| `lib/index.js` | mount, service wiring, the model-facing tool |
+| `lib/host/endpoints.js` | the endpoint catalogue — the one source both the service and the typert declaration derive from |
+| `lib/host/config-schema.js` | the configuration schema and its dependency-free fallback |
+| `lib/host/{storage,ledger,environment,context,runtime,tool-copy}.js` | one subject each |
+| `lib/host/{device,dsh,dsh-install,hygiene,projects,skills,skill-sources,tool-usage,audit,audit-runner,collector,actions}.js` | one probe or layer each |
+| `lib/host/github/` | the workbench: transport, credentials, auth, client, search, inspect, copy, drafts |
+| `lib/framework.part.js` + `lib/cards/*` | the client: the wall, then one file per card |
+
+Every host service is resolved lazily through `service(ctx, name)` and may be
+absent; `ctx.provide` and `ctx.inject` are guarded, and the client `apply` checks
+for the slot service before using it. A missing service costs its own feature,
+never the plugin.
+
 ## Development
 
 ```bash

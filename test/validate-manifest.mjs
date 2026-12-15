@@ -14,7 +14,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compose } from '../scripts/build-client.mjs'
-import { GITHUB_METHODS } from '../lib/host/github/methods.js'
+import { allEndpoints } from '../lib/host/endpoints.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const failures = []
@@ -146,10 +146,14 @@ if (ok(existsSync(patchPath), 'cordis.patch.yml is missing')) {
 // descriptors are compared directly.
 const hostSource = readFileSync(join(root, 'lib/index.js'), 'utf8')
 const clientSource = readFileSync(join(root, 'lib/client.js'), 'utf8')
-const endpoints = [...hostSource.matchAll(/remoteInvocation\(\s*'([A-Za-z0-9_]+)'/g)].map(m => m[1]).concat(GITHUB_METHODS)
+const endpoints = [...hostSource.matchAll(/remoteInvocation\(\s*'([A-Za-z0-9_]+)'/g)].map(m => m[1]).concat(allEndpoints().map((entry) => entry.method))
 ok(endpoints.length > 0, 'lib/index.js declares no remote invocations')
 ok(endpoints.includes('pluginAuditModels'), 'the audit model catalog endpoint is missing')
-ok(/remoteInvocation\('pluginAuditModels', \['options'\]\)/.test(hostSource),
+// The invocation list is generated from the endpoint catalogue, so the
+// envelope check belongs on the catalogue: a method declared there carries the
+// parameters the client actually sends.
+const auditModels = allEndpoints().find((entry) => entry.method === 'pluginAuditModels')
+ok(Boolean(auditModels) && auditModels.params.join(',') === 'options',
   'audit models must accept the options envelope sent by useRemote')
 for (const method of endpoints) {
   ok(clientSource.includes(`homepage/${method}`), `the client never calls the declared endpoint homepage/${method}`)

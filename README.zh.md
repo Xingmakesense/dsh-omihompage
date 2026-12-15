@@ -63,6 +63,24 @@ dsh plugin --profile web add dsh-omihompage
 
 没有任何后台任务：每一次读数都在卡片打开或工具被调用时按需进行；隐藏的卡片不轮询，被另一张卡的展开页盖住的卡片也会停掉自己的定时器，直到重新可见。GitHub 工作台（以及它唯一的运行时依赖 `undici`，用于遵循代理环境）在第一次 GitHub 调用时才加载——不打开 GitHub 卡片的配置永远不会加载它。
 
+## 零依赖，并且能扛住宿主更新
+
+本包**没有任何硬依赖**。配置 schema 以防御性方式导入 `@deepseek-ai/schemastery`，缺失时回退到内置实现，因此即使宿主不提供该 peer，插件页的开关依然存在；`undici` 是可选代理加速器，没有它时 GitHub 请求走运行时自带的 `fetch`。`test/standalone.mjs` 会把依赖目录移开后加载整个宿主半部，以此证明这一点。
+
+接口按职责拆分，宿主变化只需落在一处：
+
+| 路径 | 负责 |
+| --- | --- |
+| `lib/index.js` | 挂载、服务接线、面向模型的工具 |
+| `lib/host/endpoints.js` | 端点目录——服务对象与 typert 声明唯一的事实来源 |
+| `lib/host/config-schema.js` | 配置 schema 及其零依赖回退 |
+| `lib/host/{storage,ledger,environment,context,runtime,tool-copy}.js` | 各自一个主题 |
+| `lib/host/{device,dsh,dsh-install,hygiene,projects,skills,skill-sources,tool-usage,audit,audit-runner,collector,actions}.js` | 各自一个探测器或一层 |
+| `lib/host/github/` | GitHub 工作台：传输、凭据、登录、客户端、搜索、源码阅读、文案、草稿 |
+| `lib/framework.part.js` + `lib/cards/*` | 客户端：卡片墙，然后一张卡片一个文件 |
+
+每个宿主服务都通过 `service(ctx, name)` 惰性解析、允许缺失；`ctx.provide` 与 `ctx.inject` 有保护，客户端 `apply` 在使用槽位服务前会先检查。缺少某个服务只会失去对应功能，不会拖垮插件。
+
 ## 开发
 
 ```bash

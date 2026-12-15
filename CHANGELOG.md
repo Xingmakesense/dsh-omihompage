@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.1.0
+
+The first version meant for other people to install: no hard dependency, one
+source of truth for the endpoint surface, and the host contracts read
+defensively so a DSH update cannot silently break the plugin.
+
+### Standalone
+
+- **No hard dependencies.** `package.json` declares none: `@deepseek-ai/schemastery`
+  is imported defensively and `undici` moved to `optionalDependencies`. The
+  configuration schema has a built-in fallback, so the Plugins-page switch exists
+  on a host that does not provide the peer; without `undici` a GitHub request uses
+  the runtime `fetch` (verified: HTTP 200, only the Windows system-proxy follow is
+  lost). `test/standalone.mjs` loads and mounts the whole host half with the
+  dependency tree physically moved away.
+- The unused `@deepseek-ai/cordis` peer is gone; it was never imported.
+
+### Modularity
+
+- `lib/host/endpoints.js` is the single source of truth for the endpoint surface.
+  The service object and the typert declaration both derive from one table grouped
+  by domain, so an endpoint can no longer exist in one and be missing from the
+  other — the class of bug where a method worked locally and vanished in the
+  browser. `test/endpoints.mjs` holds the two to that.
+- `lib/host/config-schema.js` owns the configuration schema and its fallback.
+
+### Compatibility hardening
+
+- `ctx.provide` and `ctx.inject` are guarded: a host that renames or drops either
+  leaves the plugin mounted instead of failing at load.
+- The client `apply` checks for the slot service and degrades with a message rather
+  than throwing when a host does not provide it.
+- The generated client header listed two card modules that no longer exist; the
+  stale list is corrected at its source.
+
+### Carried over from this series
+
+- Fourteen cards on a measured, freely sized wall (0.0.3).
+- GitHub as four cards only, with no separate settings page (0.0.1).
+- Native sidebar behaviour restored: the plugin never occupies
+  `sidebar.workspaces` (0.0.2).
+- Storage inventory 4.5x faster (0.0.4) and a device read that no longer blocks
+  for seconds on its slowest probes (0.0.5).
+
 ## 0.0.5
 
 A full review pass over the whole project, plus the device read no longer
