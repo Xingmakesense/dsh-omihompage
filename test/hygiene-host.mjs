@@ -7,7 +7,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { lstat, mkdir, mkdtemp, readdir, rm, rmdir, stat, symlink, unlink, utimes, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readdir, realpath, rm, rmdir, stat, symlink, unlink, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -244,6 +244,45 @@ try {
     is((await stat(path.join(outsideDir, 'trap.log'))).size, 77, 'targets behind the escaping link stay intact')
   }
 
+  // ------------------------------------------------------- walk cost discipline
+  //
+  // The inventory walk runs over every file under <DSH_HOME>, which on a real
+  // machine is tens of thousands of entries. Two things made it slower than the
+  // numbers it produces need: a `realpath` per directory (only a link can escape
+  // the home) and one awaited `lstat` per file (serial syscalls).
+  {
+  const fakeRoot = await realpath(path.join(base, 'walk-cost')).catch(() => path.join(base, 'walk-cost'))
+  await mkdir(path.join(fakeRoot, 'sessions', 'a', 'b', 'c'), { recursive: true })
+  for (let index = 0; index < 40; index += 1) {
+    const leaf = index % 2 === 0 ? path.join(fakeRoot, 'sessions', 'a', 'x' + index + '.json') : path.join(fakeRoot, 'sessions', 'a', 'b', 'x' + index + '.json')
+    await writeFile(leaf, 'x'.repeat(10))
+  }
+  const counts = { realpath: 0, lstat: 0, readdir: 0 }
+  let inFlight = 0
+  let peakInFlight = 0
+  const realFs = await import('node:fs/promises')
+  const adapter = Object.assign({}, realFs, {
+    stat: (target) => stat(target),
+    readdir: (target, options) => { counts.readdir += 1; return readdir(target, options) },
+    realpath: (target) => { counts.realpath += 1; return realpath(target) },
+    // The scanner also reaches for these through the same adapter.
+    mkdir: (target, options) => mkdir(target, options),
+    lstat: async (target) => {
+      counts.lstat += 1
+      inFlight += 1
+      if (inFlight > peakInFlight) peakInFlight = inFlight
+      try { return await lstat(target) } finally { inFlight -= 1 }
+    },
+    open: (target, flags) => open(target, flags),
+    unlink: (target) => unlink(target),
+  })
+  const host = createHygiene({ root: fakeRoot, now: () => NOW, fs: adapter })
+  const doc = await host.sample()
+  is(doc.totalFiles >= 40, true, 'the walk still counts every file')
+  is(counts.realpath <= 4, true, 'realpath runs for the category roots only, not every directory')
+  is(peakInFlight > 1, true, 'file sizes are measured in concurrent batches')
+  }
+
   console.log(`hygiene-host: ${checks} checks passed`)
   if (linkName === '') console.log('hygiene-host: link check skipped (no link could be created here)')
 } finally {
@@ -260,3 +299,4 @@ try {
   }
   await rm(base, { recursive: true, force: true })
 }
+

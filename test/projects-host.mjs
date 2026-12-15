@@ -451,6 +451,40 @@ console.log('projects-host: registry, ordering, git parsing and every degradatio
   console.log('  concurrency: the pool caps at four and still overlaps work')
 }
 
+// --------------------------------------------------- one repository, one round
+//
+// Reading a repository is three queries, and only the first has to finish before
+// the others: `status` says whether this is a repository at all. The log and the
+// worktree list then run together, so a project costs two rounds of child
+// processes rather than three.
+{
+  let inFlight = 0
+  let peak = 0
+  const answered = []
+  const git = async (args) => {
+    inFlight += 1
+    if (inFlight > peak) peak = inFlight
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    inFlight -= 1
+    answered.push(args[0])
+    if (args[0] === 'status') return { ok: true, stdout: '## main', stderr: '', code: 0 }
+    if (args[0] === 'log') return { ok: true, stdout: 'abc123\u00002026-01-01T00:00:00Z\u0000subject', stderr: '', code: 0 }
+    return { ok: true, stdout: '', stderr: '', code: 0 }
+  }
+  const reader = createProjectsReader({
+    registry: { list: () => [workspace('one', { path: 'C:/work/one' })] },
+    runGit: git,
+    now: () => NOW,
+  })
+  const doc = await reader.sample()
+  is(doc.projects[0].git.repo, true, 'the repository is read')
+  is(answered.includes('log'), true, 'the log query still runs')
+  is(answered.includes('worktree'), true, 'the worktree query still runs')
+  ok(peak >= 2, 'the log and the worktree list overlap instead of waiting in turn, peak ' + peak)
+  console.log('  one repository: status first, then two queries in one round')
+}
+
+
 // ------------------------------------------------------------ never throwing
 
 {

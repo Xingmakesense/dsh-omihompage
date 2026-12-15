@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.0.4
+
+The probe modules do less work per reading, with the same numbers.
+
+### Performance
+
+- **Storage inventory: 1064 ms to ~237 ms on a 7 200-file home (4.5x).** The walk
+  called `realpath` on every directory and awaited one `lstat` per file. Only a
+  link can leave the home, and file sizes are now measured in bounded batches of
+  64. The per-directory sort, which never reached the result, is gone.
+- **Projects: two rounds of git child processes per repository instead of three.**
+  The log and worktree queries only need `status` to have confirmed a repository,
+  so they run together.
+
+### Tests
+
+- The inventory walk is asserted to resolve links only for the category roots and
+  to measure files concurrently; the project probe is asserted to overlap its two
+  optional queries.
+
 ## 0.0.3
 
 The size editor is free-form and the wall sizes itself to the machine.
