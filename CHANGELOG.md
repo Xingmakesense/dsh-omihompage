@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.0.2
+
+Card dragging on a touch screen now works like it does with a mouse.
+
+- The drag handle is visible and thumb-sized on a device that cannot hover; it used
+to be painted only on hover, so a phone had no way to start a drag at all.
+- A press on the handle starts the drag immediately for every pointer type. A touch
+on the handle previously waited for a 200 ms hold.
+- In arrangement mode the card header claims its gesture (), so
+holding a card lifts it instead of scrolling the wall.
+- The wall's column count follows the viewport: five columns on a desktop, four
+under 1024 px and two under 768 px, with card spans clamped to the columns present.
+
 ## 0.0.1
 
 First release of `dsh-omihompage`: a personal home page for DeepSeek Harness,
