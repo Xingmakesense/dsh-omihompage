@@ -427,7 +427,10 @@ globalThis.document = {
     remove() {},
   }),
   head: { appendChild(child) { appendedStyles.push(child) } },
-  body: { appendChild() {}, removeChild() {} },
+  body: {
+    appendChild() {}, removeChild() {},
+    classList: { _set: new Set(), add(name) { this._set.add(name) }, remove(name) { this._set.delete(name) }, contains(name) { return this._set.has(name) } },
+  },
   execCommand: () => true,
 }
 if (!globalThis.navigator) globalThis.navigator = { clipboard: null }
@@ -3962,7 +3965,6 @@ console.log('  styles        : ' + module_.STYLES.length + ' bytes of framework 
 // The shim never unmounts, so the intervals the cards arm (useClock, useRemote)
 // keep the loop alive. React would clear them through the effect cleanup; here
 // the run is over, so exit explicitly.
-process.exit(0)
 
 // ------------------------------------------------------- polling discipline
 //
@@ -4003,3 +4005,79 @@ assert.ok(typeof surface.sidebar === 'undefined', 'the extension surface must no
 for (const endpoint of ['homepage/sidebarLayout', 'homepage/saveSidebarLayout']) {
   assert.equal(calls.some((call) => call.endpoint === endpoint), false, 'the client must never call ' + endpoint)
 }
+
+// ------------------------------------------------- touch drag and the narrow wall
+//
+// Report: on a phone the cards could not be moved freely. Two things caused it.
+// The handle that starts a drag was painted only on hover, and a touch screen
+// never hovers; and a touch on the handle waited for a 200 ms hold, while the
+// wall itself was five columns wide at every viewport, so there was nowhere to
+// drag to.
+{
+  const css = String(module_.STYLES)
+  assert.ok(
+    /@media\(hover:none\)\{\.ph-handle\{opacity:\.72/.test(css),
+    'the drag handle must be visible on a device that cannot hover',
+  )
+  assert.ok(
+    /\.ph-cell\.is-arranging \.ph-head\{cursor:grab;touch-action:none/.test(css),
+    'an arranging card header must claim its gesture, or a finger turns it into a scroll',
+  )
+  assert.ok(
+    /\.ph-grid\{--ph-cols:5;display:grid;grid-template-columns:repeat\(var\(--ph-cols\)/.test(css),
+    'the wall column count must be one variable so narrow viewports can change it',
+  )
+  assert.ok(
+    /@media\(max-width:767px\)\{\.ph-grid\{--ph-cols:2/.test(css),
+    'a phone-width wall is two columns, not five slivers',
+  )
+  assert.ok(
+    /--ph-span/.test(css),
+    'a card span must be readable from CSS so a narrow wall can clamp it',
+  )
+}
+
+// The handle starts a drag on the press, for every pointer type. This is the
+// path a finger takes; waiting for a hold is what the header still does.
+{
+  // An earlier drag test removes this shim; put it back for the touch path.
+  document.body.classList = { _set: new Set(), add(name) { this._set.add(name) }, remove(name) { this._set.delete(name) }, contains(name) { return this._set.has(name) } }
+  const before = api.state().order.slice()
+  // Arrange mode is what exposes the handle.
+  api.snapshot().state.settings = Object.assign({}, api.snapshot().state.settings, { edit: true })
+  api.snapshot().bump ? api.snapshot().bump() : surface.hooks && surface.hooks.bump ? surface.hooks.bump() : module_._internal.bump()
+  tree = await settle(main.render, { t })
+  const handle = byClass(tree, 'ph-handle')[0]
+  assert.ok(handle, 'arrangement mode shows the drag handle')
+  const listeners = new Map()
+  const realAdd = window.addEventListener
+  const realRemove = window.removeEventListener
+  window.addEventListener = (type, fn) => { listeners.set(type, fn); return undefined }
+  window.removeEventListener = (type) => { listeners.delete(type) }
+  const cells = ['token', 'device'].map((id) => ({
+    style: {}, isConnected: true,
+    getAttribute: () => id,
+    getBoundingClientRect() { const left = api.state().order.indexOf(id) * 100; return { left, right: left + 90, top: 0, bottom: 90, width: 90, height: 90 } },
+    closest: () => ({ appendChild() {} }),
+    cloneNode() { return { style: {}, attributes: {}, querySelectorAll: () => [], removeAttribute() {}, setAttribute() {}, remove() {} } },
+    animate() { return { cancel() {} } },
+  }))
+  const realQueryAll = document.querySelectorAll
+  document.querySelectorAll = (selector) => (selector === '[data-card-cell]' || selector === '.ph-cell' ? cells : [])
+  handle.props.onPointerDown(pointer('pointerdown', { pointerType: 'touch', pointerId: 9, clientX: 20, clientY: 20, currentTarget: { closest: () => null, setPointerCapture() {}, releasePointerCapture() {} }, stopPropagation() {} }))
+  assert.ok(api.snapshot().drag, 'a touch on the handle lifts the card without waiting for a hold')
+  assert.equal(api.snapshot().drag.pointerType, 'touch', 'the drag remembers it came from a finger')
+  window.removeEventListener = realRemove
+  window.addEventListener = realAdd
+  document.querySelectorAll = realQueryAll
+  dragListeners.clear()
+  api.snapshot().state.settings = Object.assign({}, api.snapshot().state.settings, { edit: false })
+  api.snapshot().state.order = before
+  surface.hooks && surface.hooks.bump ? surface.hooks.bump() : module_._internal.bump()
+  tree = await settle(main.render, { t })
+}
+
+// The shim never unmounts, so the intervals the cards arm (useClock, useRemote)
+// keep the loop alive. React would clear them through the effect cleanup; here
+// the run is over, so exit explicitly.
+process.exit(0)

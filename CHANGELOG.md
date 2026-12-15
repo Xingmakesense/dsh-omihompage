@@ -73,6 +73,20 @@ card for text size.
   seconds, and the Client ID / credential-presence reads behind `githubState`
   are cached briefly and dropped by the writes that change them.
 
+### Touch and the narrow wall
+
+- On a device that cannot hover the drag handle is visible and thumb-sized; it used
+to be painted only on hover, so a phone had no way to start a drag.
+- A press on the handle starts the drag at once for every pointer type. A touch on
+the handle used to wait for a 200 ms hold, and a touch on the card header was
+reacting to the first movement as a scroll — which is why the wall felt immovable
+on a phone.
+- The card header claims its gesture while arrangement mode is on
+  (`touch-action:none`), so holding a card lifts it instead of scrolling the page.
+- The wall's column count follows the viewport: five columns on a desktop, four
+  under 1024 px, two under 768 px. A card span is clamped to the columns actually
+  present, so nothing overflows on a phone.
+
 ### Removed
 
 - The daily npm release check and its toolbar chip.

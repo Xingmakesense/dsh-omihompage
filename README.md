@@ -8,7 +8,7 @@
 
 `dsh-omihompage` is a personal home page for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH): one sidebar panel built from a composable card wall. It brings together the things you check on your machine every day — sessions, projects, tool usage, device, storage, DSH cores, Skills and cost — and a complete GitHub workbench (account, repositories, releases, search) as cards on the same wall. There is no separate settings page or second entry point: everything is a card.
 
-The wall is modular. Cards can be reordered by dragging, resized, restyled (background, texture, animation) and tuned per card for text size; other plugins can register their own cards through a small, documented interface.
+The wall is modular. Cards can be reordered by dragging, resized, restyled (background, texture, animation) and tuned per card for text size; other plugins can register their own cards through a small, documented interface. Dragging works the same on a phone as on a desktop: the handle is always visible on a touch screen and a press on it lifts the card immediately, while a press on the card header still scrolls the wall until you hold it.
 
 ## Install
 
