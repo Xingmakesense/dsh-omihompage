@@ -10,6 +10,8 @@
 
 The wall is modular. Cards can be reordered by dragging, resized, restyled (background, texture, animation) and tuned per card for text size; other plugins can register their own cards through a small, documented interface. Dragging works the same on a phone as on a desktop: the handle is always visible on a touch screen and a press on it lifts the card immediately, while a press on the card header still scrolls the wall until you hold it.
 
+- **Free card sizing** — the editor lists every width × height a card allows (up to 6 × 6) rather than five fixed shapes, and the wall's column count is measured from its own width: roughly one column per 210 px, from 1 to 6, so a wide monitor carries more cards and a phone carries two.
+
 ## Install
 
 ```bash

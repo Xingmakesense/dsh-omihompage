@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.0.3
+
+The size editor is free-form and the wall sizes itself to the machine.
+
+### Added
+
+- The size editor lists **every** width x height a card allows instead of five fixed
+  shapes, and shows the current column count next to each choice.
+- A card size bound is now honoured up to 6 x 6. Writes are clamped to the card's own
+  declared range rather than to a global ceiling of four.
+- The wall measures its own width and derives its column count from it (roughly one
+  column per 210 px, from 1 to 6). The width breakpoints that guessed from the window
+  are gone; they overrode the measurement.
+- The wall may grow to 1560 px wide so a large monitor can use six columns.
+
+### Changed
+
+- Built-in cards declare wider bounds by content type: lists and tables may span the
+  full wall and grow to four rows, readings stay compact.
+- A span wider than the columns on screen is stored as written and painted clamped, so
+  resizing the window never rewrites a saved layout.
+
 ## 0.0.2
 
 Card dragging on a touch screen now works like it does with a mouse.

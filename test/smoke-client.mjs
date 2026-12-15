@@ -2274,13 +2274,33 @@ chooseMotion('none').props.onClick()
 tree = await settle(main.render, { t })
 assert.equal(api.state().effects.token.spotlight, false, 'none disables inherited spotlight')
 assert.equal(api.state().effects.token.ripple, false, 'none disables inherited ripple')
-const sizePreset = byClass(tree, 'ph-size-preset').find(node => String(node.props.title).endsWith('2 × 1'))
+const sizePreset = byClass(tree, 'ph-size-preset').find((node) => node.props['data-w'] === 2 && node.props['data-h'] === 1)
 sizePreset.props.onClick()
 tree = await settle(main.render, { t })
 assert.equal(api.state().layout.token.w, 2)
 assert.equal(api.state().layout.token.h, 1)
 chooseMotion('outline').props.onClick()
 tree = await settle(main.render, { t })
+
+// The size editor offers every width x height a card allows, not five shapes.
+{
+  tree = await settle(main.render, { t })
+  const presets = byClass(tree, 'ph-size-preset')
+  const token = surface.get('token')
+  const expected = token.maxSize.w * token.maxSize.h
+  assert.equal(
+    presets.length,
+    expected,
+    'the editor lists every combination the card bound allows (' + expected + ')',
+  )
+  const wide = presets.find((node) => node.props['data-w'] === token.maxSize.w)
+  assert.ok(wide, 'the widest allowed span is offered')
+  assert.ok(
+    presets.some((node) => node.props['data-w'] === 6 && node.props['data-h'] === 2),
+    'a card that allows 6 x 2 can be set to it from the editor',
+  )
+}
+
 dumpPreview(tree, '20-arrange-design')
 const orderBeforeNudge = byClass(tree, 'ph-cell').map(cell => cell.props['data-card-cell'])
 byClass(byClass(tree, 'ph-cell')[0], 'ph-layout-nudge')[1].props.onClick()
@@ -4024,12 +4044,14 @@ for (const endpoint of ['homepage/sidebarLayout', 'homepage/saveSidebarLayout'])
     'an arranging card header must claim its gesture, or a finger turns it into a scroll',
   )
   assert.ok(
-    /\.ph-grid\{--ph-cols:5;display:grid;grid-template-columns:repeat\(var\(--ph-cols\)/.test(css),
-    'the wall column count must be one variable so narrow viewports can change it',
+    /\.ph-grid\{display:grid;grid-template-columns:repeat\(var\(--ph-cols,5\)/.test(css),
+    'the wall draws its columns from one variable so the measured count can drive it',
   )
-  assert.ok(
-    /@media\(max-width:767px\)\{\.ph-grid\{--ph-cols:2/.test(css),
-    'a phone-width wall is two columns, not five slivers',
+  // The count is measured from the wall itself, so no width rule may override it.
+  assert.equal(
+    /grid-template-columns:repeat\([234],minmax\(0,1fr\)\)\}\}\)/.test(css),
+    false,
+    'no width breakpoint may hard-code a column count over the measured one',
   )
   assert.ok(
     /--ph-span/.test(css),
@@ -4080,4 +4102,53 @@ for (const endpoint of ['homepage/sidebarLayout', 'homepage/saveSidebarLayout'])
 // The shim never unmounts, so the intervals the cards arm (useClock, useRemote)
 // keep the loop alive. React would clear them through the effect cleanup; here
 // the run is over, so exit explicitly.
+
+// ------------------------------------------------------ free sizing and columns
+//
+// Report: the size editor was not free enough, and the wall's width did not
+// follow the machine. Three things were wrong: a span was clamped to 4 even on a
+// wider wall, the editor offered five fixed shapes (topping out at 4 x 2) rather
+// than every size a card allows, and the column count came from window width
+// breakpoints instead of the width the wall actually has.
+{
+  const internals = module_._internal
+  assert.equal(internals.MAX_SPAN, 6, 'a card may span up to six columns')
+  // One card's own bound is what limits its writes, not a global ceiling.
+  const token = surface.get('token')
+  assert.eq = undefined
+  assert.equal(internals.cardSpan(token).h, 1, 'the token card starts one row tall')
+  const tokenApi = surface.cardApi('token')
+  tokenApi.setSize({ w: 6, h: 2 })
+  assert.deepEqual(
+    { w: internals.cardSpan(token).w, h: internals.cardSpan(token).h },
+    { w: 6, h: 2 },
+    'a card accepts a span its own bound allows',
+  )
+  // Over the bound is clamped back to it, not accepted.
+  tokenApi.setSize({ w: 9 })
+  assert.equal(internals.cardSpan(token).w, 6, 'a span above the card bound is clamped to it')
+  tokenApi.setSize({ w: 2, h: 1 })
+
+  // A card whose bound is smaller keeps its own limit.
+  const device = surface.get('device')
+  assert.deepEqual(device.maxSize, { w: 6, h: 3 }, 'the device card declares its own wider bound')
+}
+
+
+// The column count is a function of the width the wall actually has. A 1560px
+// wall carries six columns of ~260px; a 420px phone column carries two; a
+// narrow pane carries one rather than a row of slivers.
+{
+  const { columnsForWidth, MAX_SPAN } = module_._internal
+  assert.equal(columnsForWidth(1600), 6, 'a wide wall carries the maximum')
+  assert.equal(columnsForWidth(1560), 6, 'the widened cap reaches six columns')
+  assert.equal(columnsForWidth(1200), 5, 'a laptop wall carries five')
+  assert.equal(columnsForWidth(900), 4, 'a narrow host column drops a column')
+  assert.equal(columnsForWidth(420), 2, 'a phone column carries two')
+  assert.equal(columnsForWidth(260), 1, 'a single column is still a wall')
+  assert.equal(columnsForWidth(120), 1, 'the floor is one column, never zero')
+  assert.equal(columnsForWidth(NaN), 5, 'an unmeasurable width falls back to the desktop default')
+  assert.ok(columnsForWidth(99999) <= MAX_SPAN, 'the count never exceeds the span ceiling')
+}
+
 process.exit(0)

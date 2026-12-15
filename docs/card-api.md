@@ -68,7 +68,7 @@ including a built-in one — requires `override: true`, otherwise it throws.
 | `title` / `subtitle` / `detailTitle` | string \| `() => string` | `id` / `null` | Captions; functions are evaluated on render, so they follow the locale. |
 | `icon` | `(size) => element` | `null` | Icon for the given pixel size; `icons.*` has the built-in set. |
 | `size` | `{w, h}` | `{1, 1}` | Default grid span, clamped to 1..4 columns and rows. |
-| `minSize` / `maxSize` | `{w, h}` | `1×1` / `4×4` | Bounds for the size stepper. |
+| `minSize` / `maxSize` | `{w, h}` | `1×1` / `6×6` | Bounds the size editor offers and every write is clamped to. The wall's own span ceiling is 6 columns, so a wider declaration is cut to 6. |
 | `accent` | string | `null` | Card accent colour. |
 | `background` | string \| builder | `null` | Replaces the default bed with a CSS value or a `backgrounds.*` result. |
 | `texture` | `true` \| string \| object | `null` | Watermark layer: the card icon, an icon name, or a texture spec (below). |
@@ -81,6 +81,18 @@ including a built-in one — requires `override: true`, otherwise it throws.
 | `effects` | `{outline, ripple, sheen, float, spotlight}` | all off | Animation defaults (see Effects). |
 | `refreshMs` | number | `0` | Refresh hint for polling bodies; the card still owns its timer. |
 | `expandable` / `draggable` / `resizable` | boolean | `true` | Turn that interaction off. |
+
+### Sizes and columns
+
+The size editor lists **every** `w × h` combination between the card's `minSize` and
+`maxSize`, not a fixed set of shapes, and `api.setSize()` clamps a write into that same
+range. A span larger than the columns currently on screen is painted clamped but stored
+as written, so narrowing the window never rewrites the layout.
+
+The wall's column count is **measured**, not guessed from the window: `useWallColumns()`
+observes the element that holds the grid and publishes `--ph-cols` on the panel, one
+column per ~210 px of usable width, from 1 up to 6. A card that declares `maxSize: {w: 6}`
+can therefore use the full width of a wide monitor and still fit a phone.
 | `onMount` / `onExpand` / `onCollapse` | `(api) => void` | `null` | Lifecycle callbacks. `onMount` fires the first time the card is actually on the wall — a hidden card runs nothing until it is shown. |
 | `tags` / `order` / `version` | string[] / number / string | `[]` / `0` / `null` | Manifest tags, initial position hint (drag order wins) and registrant version. |
 | `dict` | `{zh, en}` | `null` | Card-local strings merged into the locale service. |
