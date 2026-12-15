@@ -170,6 +170,7 @@ console.log('device-sampler: exercising pure helpers with injected fixtures')
     sleep: async () => {},
     platform: 'win32',
     gpu: false,
+    blockOnGpu: true,
   })
 
   assert.equal(calls.length, 3, 'all three Windows sources were tried in order')
@@ -196,6 +197,7 @@ console.log('device-sampler: exercising pure helpers with injected fixtures')
     sleep: async () => {},
     platform: 'win32',
     gpu: false,
+    blockOnGpu: true,
   })
   assert.equal(second.length, 2, 'source 1 failed and source 2 answered')
   assert.ok(second[0][3].indexOf('LibreHardwareMonitor') >= 0, 'the failed source was LHM')
@@ -224,6 +226,7 @@ console.log('device-sampler: exercising pure helpers with injected fixtures')
     sleep: async () => {},
     platform: 'win32',
     gpu: false,
+    blockOnGpu: true,
   })
   assert.equal(refused.length, 4, 'the performance counters are the last Windows source')
   assert.ok(refused[3][3].indexOf('root/cimv2') >= 0, 'they live in the ordinary cimv2 namespace')
@@ -252,6 +255,8 @@ console.log('device-sampler: exercising pure helpers with injected fixtures')
     platform: 'win32',
     gpu: false,
     temperatureTtlMs: 60000,
+    // These cases assert the finished temperature block.
+    blockOnGpu: true,
   }
 
   const first = await sampleDevice(options)
@@ -285,6 +290,7 @@ console.log('device-sampler: exercising pure helpers with injected fixtures')
     readFile: async () => '',
     sleep: async () => {},
     platform: 'win32',
+    blockOnGpu: true,
   })
 
   assert.ok(sample, 'the sample still resolves when the probe throws')
@@ -303,6 +309,8 @@ console.log('device-sampler: exercising pure helpers with injected fixtures')
     readFile: async () => '',
     sleep: async () => {},
     platform: 'win32',
+    // The assertion is about the settled verdict, not the pending first read.
+    blockOnGpu: true,
   })
   assert.equal(refused.temperature.reason, 'noSensor',
     'every source refusing to answer still degrades to a reason')
@@ -584,6 +592,9 @@ function gpuOptions(overrides = {}) {
     sleep: async () => {},
     platform: 'win32',
     temperature: false,
+    // These cases assert the finished GPU block, so they ask for the blocking
+    // first read; the production path answers while the probe warms the cache.
+    blockOnGpu: true,
     ...overrides,
   }
 }
@@ -758,6 +769,7 @@ function gpuOptions(overrides = {}) {
     sleep: async () => {},
     platform: 'linux',
     temperature: false,
+    blockOnGpu: true,
   }
 
   resetDeviceCache()
@@ -777,6 +789,7 @@ function gpuOptions(overrides = {}) {
       if (path === '/sys/class/drm/card0/device/gpu_busy_percent') return '41\n'
       throw new Error('ENOENT')
     },
+    blockOnGpu: true,
   })
   assert.equal(busyOnly.gpu.usage, 0.41, 'load is reported even when the driver hides VRAM')
   assert.equal(busyOnly.gpu.memory.total, null, 'with no total')
@@ -791,6 +804,7 @@ function gpuOptions(overrides = {}) {
   const noTree = await sampleDevice({
     ...linuxBase,
     readdir: async () => { throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' }) },
+    blockOnGpu: true,
   })
   assert.equal(noTree.gpu.reason, 'unsupported', 'a machine without sysfs is unsupported')
 
@@ -811,6 +825,7 @@ function gpuOptions(overrides = {}) {
         }),
       }
     },
+    blockOnGpu: true,
   })
   assert.equal(mac.gpu.name, 'Apple M2 Pro', 'the profiler names the adapter')
   assert.equal(mac.gpu.usage, null, 'macOS publishes no utilization a normal user may read')
@@ -824,6 +839,7 @@ function gpuOptions(overrides = {}) {
     ...linuxBase,
     platform: 'darwin',
     runCommand: async () => ({ ok: true, stderr: '', stdout: '{"SPDisplaysDataType":[]}' }),
+    blockOnGpu: true,
   })
   assert.equal(headless.gpu.reason, 'noCounters', 'a profiler with no adapter is noCounters')
   assert.equal(headless.gpu.name, '', 'and names nothing')
@@ -844,6 +860,8 @@ function gpuOptions(overrides = {}) {
     sleep: async () => {},
     platform: 'linux',
     temperature: false,
+    // These cases assert the finished GPU block.
+    blockOnGpu: true,
   }
   let spawned = 0
   const csv = [
@@ -861,6 +879,7 @@ function gpuOptions(overrides = {}) {
       assert.equal(args[1], '--format=csv,noheader,nounits', 'CSV without units parses without widths')
       return { ok: true, stdout: csv, stderr: '' }
     },
+    blockOnGpu: true,
   })
   assert.equal(spawned, 1, 'one spawn answers the whole block')
   assert.equal(sample.gpu.name, 'NVIDIA GeForce RTX 5070', 'the name comes with the query')
@@ -877,6 +896,7 @@ function gpuOptions(overrides = {}) {
     ...base,
     readFile: async () => { throw new Error('ENOENT') },
     runCommand: async () => { spawned += 1; throw new Error('nvidia-smi must not run') },
+    blockOnGpu: true,
   })
   assert.equal(spawned, 0, 'a machine without /proc/driver/nvidia never spawns the tool')
   assert.equal(noDriver.gpu.reason, 'unsupported', 'and reports that the platform has no counters')
@@ -887,6 +907,7 @@ function gpuOptions(overrides = {}) {
   const missing = await sampleDevice({
     ...base,
     runCommand: async () => ({ ok: false, stdout: '', stderr: 'Error: spawn nvidia-smi ENOENT' }),
+    blockOnGpu: true,
   })
   assert.equal(missing.gpu.reason, 'unsupported', 'a missing binary is not an error')
 
@@ -894,6 +915,7 @@ function gpuOptions(overrides = {}) {
   const refused = await sampleDevice({
     ...base,
     runCommand: async () => ({ ok: false, stdout: '', stderr: 'Access is denied.' }),
+    blockOnGpu: true,
   })
   assert.equal(refused.gpu.reason, 'permission', 'a refused query keeps the permission reason')
 
@@ -930,6 +952,7 @@ function gpuOptions(overrides = {}) {
     sleep: async () => {},
     platform: 'linux',
     gpu: false,
+    blockOnGpu: true,
   }
 
   resetDeviceCache()
@@ -949,6 +972,7 @@ function gpuOptions(overrides = {}) {
       if (path === '/sys/class/thermal') return ['thermal_zone0']
       return []
     },
+    blockOnGpu: true,
   })
   assert.equal(fallback.temperature.celsius, 27.8, 'with no CPU chip the ACPI zone answers')
   assert.equal(fallback.temperature.source, 'thermal_zone', 'and is named as the fallback')
@@ -972,6 +996,7 @@ function gpuOptions(overrides = {}) {
       probes += 1
       return { ok: true, stdout: JSON.stringify(GPU_FIXTURE), stderr: '' }
     },
+    blockOnGpu: true,
   })
   const first = await sampleDevice(options)
   assert.equal(probes, 1, 'the first sample probes once')
@@ -1155,6 +1180,7 @@ function gpuOptions(overrides = {}) {
     readdir: async () => [],
     readFile: async () => '',
     sleep: async () => {},
+    blockOnGpu: true,
   })
   assert.equal(sample.system.platform, 'linux', 'the platform falls back to the injected os')
   assert.equal(sample.cpu.count, 4, 'the cpu count is the fixture length')
@@ -1220,6 +1246,42 @@ function fakeOs(spec = {}) {
     release: () => fixture.release || '6.8.0-fixture',
     hostname: () => fixture.hostname || 'fixture-host',
   }
+}
+
+
+// ------------------------------------------------- first read never blocks
+//
+// A cold GPU or temperature probe on Windows is a PowerShell/WMI call that was
+// measured at 6.1 s here and is budgeted up to 8 s in the module. Blocking the
+// first device read on it left the card blank for that whole window while the
+// CPU and memory numbers it also wanted were already available.
+{
+  resetDeviceCache()
+  let finished = 0
+  const slow = () => new Promise((resolve) => {
+    // Resolves well after the first read must have answered.
+    setTimeout(() => { finished += 1; resolve({ ok: true, stdout: '', stderr: '' }) }, 60)
+  })
+  const started = Date.now()
+  const first = await sampleDevice({
+    os: fakeOs({}),
+    now: fakeClock(1792000000000),
+    runCommand: slow,
+    readdir: async () => [],
+    readFile: async () => '',
+    sleep: async () => {},
+    platform: 'win32',
+  })
+  const elapsed = Date.now() - started
+  assert.ok(elapsed < 50, 'the first read answers at once, took ' + elapsed + ' ms')
+  assert.equal(first.gpu.reason, 'pending', 'the GPU block reports that it is being read')
+  assert.equal(first.temperature.reason, 'pending', 'and so does the temperature block')
+  assert.ok(first.cpu.count >= 1, 'the CPU block is already populated')
+  assert.ok(first.memory.total > 0, 'and so is the memory block')
+  // The probes did start; they warm the cache for the next sample.
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  assert.ok(finished > 0, 'the probes were started, not skipped')
+  resetDeviceCache()
 }
 
 console.log('device-sampler: all assertions passed')

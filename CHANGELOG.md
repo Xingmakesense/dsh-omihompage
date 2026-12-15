@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.0.5
+
+A full review pass over the whole project, plus the device read no longer
+blocking on its slowest probes.
+
+### Fixed
+
+- **The device card no longer waits seconds for its first reading.** A cold GPU or
+  temperature probe on Windows is a PowerShell/WMI call, measured here at 6.1 s and
+  budgeted up to 8 s. Both now report a `pending` block on the first read and warm
+  the cache for the next sample: the first read went from 6100 ms to 323 ms and the
+  second answers the finished GPU and temperature in 1 ms. CPU was idle-spinning for
+  that window before; it no longer does.
+
+### Security review
+
+Reviewed and found sound (no change needed):
+
+- Every child process is spawned with an argument array and no shell. The install
+  script quotes through a tiny allowlist, and a version/ref reaches a path only
+  after `sanitizeVersion()`.
+- The ZIP reader for source inspection bounds each entry to 200 KiB and the total to
+  512 KiB, verifies the inflated length against the declared size, and checks the
+  CRC before decoding.
+- The storage walk never follows or measures a link, and still resolves every
+  category root before descending.
+- The GitHub read cache is capped at 64 entries, the device history ring is capped by
+  `historyLimit`, and the credential file is written `0600` through a temp + rename.
+
+### Performance
+
+- The device probe result is reused for its TTL, and the history sampler stays on
+  the cheap path (`gpu: false, temperature: false`), so no subprocess runs per poll.
+
 ## 0.0.4
 
 The probe modules do less work per reading, with the same numbers.
