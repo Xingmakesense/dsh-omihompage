@@ -8,7 +8,7 @@ Card dragging on a touch screen now works like it does with a mouse.
 to be painted only on hover, so a phone had no way to start a drag at all.
 - A press on the handle starts the drag immediately for every pointer type. A touch
 on the handle previously waited for a 200 ms hold.
-- In arrangement mode the card header claims its gesture (), so
+- In arrangement mode the card header claims its gesture (`touch-action:none`), so
 holding a card lifts it instead of scrolling the wall.
 - The wall's column count follows the viewport: five columns on a desktop, four
 under 1024 px and two under 768 px, with card spans clamped to the columns present.
