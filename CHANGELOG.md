@@ -1,0 +1,81 @@
+# Changelog
+
+## 0.0.1
+
+First release of `dsh-omihompage`: a personal home page for DeepSeek Harness,
+built from a composable card wall, with the GitHub workbench folded into the
+same wall.
+
+### Cards
+
+Fourteen built-in cards. Each preview gives the reading; clicking expands the
+full view. Cards can be reordered by dragging, resized, restyled and tuned per
+card for text size.
+
+- **Token usage** — balance, today's spend, the daily history, account wallets.
+- **Sessions** — running, waiting and unread sessions with one-click entry.
+- **Projects** — branch, change count, ahead/behind, last commit and session
+  count per workspace.
+- **GitHub account** — Device Flow sign-in, OAuth App Client ID setup,
+  disconnect. The token is sealed by the system credential store (Windows
+  DPAPI / macOS Keychain) and renewed automatically.
+- **GitHub repositories** — browse a repository down to a text file, create a
+  repository whose description the default model can write from local source,
+  and commit local text files into a directory of a branch.
+- **GitHub releases** — publish a version with an AI-assisted title and notes,
+  and attach installers read straight from a local path (never copied or
+  staged).
+- **GitHub explore** — search public repositories and code, and read the Issues
+  and Pull Requests of any public repository.
+- **Plugin review** — review a plugin's source in a restricted session before
+  installing it.
+- **Network** — the proxy and TLS environment the DSH core is running with.
+- **Device** — CPU, memory, GPU/VRAM and disk.
+- **DSH storage** — size of the DSH home, what can be reclaimed, old-log
+  cleanup.
+- **Tool usage** — calls, error rate, argument and output volume, estimated
+  tokens and time, per project.
+- **DSH core** — upstream commits and releases against the running core, with a
+  one-click update.
+- **Skills** — browse and manage installed Skills; discover and install
+  community Skills.
+
+### Host
+
+- `lib/host/` is split by subject: storage, ledger, environment, context,
+  runtime, tool copy, and the GitHub workbench under `lib/host/github/`.
+- The GitHub workbench is created on the first GitHub call, so a profile that
+  never opens a GitHub card never loads `undici` and never touches the network.
+- Proxy-aware transport: the environment proxy when one is set, otherwise the
+  fixed Windows system proxy (read from the registry) when that is on.
+- A dependency-free ZIP reader (central directory plus Node's `zlib`) reads the
+  text of a source archive for the AI introduction; installers are never read
+  or run.
+- The model-facing `homepage` tool gains a read-only `github` section: the
+  signed-in account and the first page of its repositories. The tool stays off
+  by default.
+
+### Changed
+
+- The plugin no longer occupies `sidebar.workspaces`. The shipped workspace
+  browser keeps the region, so clicking a project folder expands or collapses
+  it exactly as DSH ships it; the plugin's own overlay had turned that click
+  into "open the workspace".
+
+### Performance
+
+- The client bundle drops from 1,013,735 to 762,650 bytes (24.8% smaller) and
+  the card modules from 16 to 14 after the sidebar takeover was removed; the
+  framework stylesheet drops from 90,907 to 69,508 bytes (23.5% smaller).
+- A card covered by another card's expanded page pauses its polling timer
+  instead of running a second copy alongside the expanded page's own remote.
+- The GitHub identity read is shared across the four GitHub cards for a few
+  seconds, and the Client ID / credential-presence reads behind `githubState`
+  are cached briefly and dropped by the writes that change them.
+
+### Removed
+
+- The daily npm release check and its toolbar chip.
+- The separate GitHub settings page and mobile panel: GitHub is cards only.
+- The dev-time dependencies of the former GitHub plugin (Playwright, React,
+  react-markdown, esbuild).

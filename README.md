@@ -1,0 +1,80 @@
+# dsh-omihompage
+
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![node: >=22.19](https://img.shields.io/badge/node-%3E%3D22.19-339933.svg)](package.json)
+[![DSH: 0.2.3+](https://img.shields.io/badge/DSH-0.2.3%2B-6f42c1.svg)](package.json)
+
+[English](README.md) | [简体中文](README.zh.md)
+
+`dsh-omihompage` is a personal home page for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH): one sidebar panel built from a composable card wall. It brings together the things you check on your machine every day — sessions, projects, tool usage, device, storage, DSH cores, Skills and cost — and a complete GitHub workbench (account, repositories, releases, search) as cards on the same wall. There is no separate settings page or second entry point: everything is a card.
+
+The wall is modular. Cards can be reordered by dragging, resized, restyled (background, texture, animation) and tuned per card for text size; other plugins can register their own cards through a small, documented interface.
+
+## Install
+
+```bash
+dsh plugin --profile web add dsh-omihompage
+```
+
+Or hand this repository's address to a DSH session and ask the Agent to install it.
+
+**Requirements**: Node.js >= 22.19 and DSH `0.2.3-alpha.2` or newer.
+
+## Cards
+
+Fourteen built-in cards. Each preview gives the reading; click to expand the full view.
+
+| Card | What it does |
+| --- | --- |
+| **Token usage** | Balance, today's spend, the daily history and the account wallets |
+| **Sessions** | Running, waiting and unread sessions with one-click entry |
+| **Projects** | Branch, change count, ahead/behind, last commit and sessions per workspace |
+| **GitHub account** | Device-flow sign-in (no secret typed into the plugin), Client ID setup, disconnect |
+| **GitHub repositories** | Browse your repositories down to a text file, create a repository (the description can be written by your default model from local source), commit local text files |
+| **GitHub releases** | Publish a version — tag, title, notes (AI-assisted from the README and recent commits) — and attach installers read straight from a local path |
+| **GitHub explore** | Search public repositories and code; read the Issues and Pull Requests of any public repository |
+| **Plugin review** | Review a plugin's source in a restricted session before installing it |
+| **Network** | The proxy and TLS environment the DSH core is running with |
+| **Device** | CPU, memory, GPU/VRAM and disk |
+| **DSH storage** | Size of the DSH home, what can be reclaimed, old-log cleanup |
+| **Tool usage** | Calls, error rate, argument and output volume, estimated tokens and time, per project |
+| **DSH core** | Upstream commits and releases versus the running core, one-click update |
+| **Skills** | Browse and manage installed Skills; discover and install community Skills |
+
+### GitHub, in detail
+
+The login is GitHub's **Device Flow**: you register an OAuth App once (any name, Device Flow enabled, this repository's URL as the homepage), paste its public Client ID into the account card, click **Sign in**, and type the shown device code on `github.com/login/device`. The token is sealed by the system credential store — Windows DPAPI or the macOS Keychain — and renewed automatically; nothing is stored in the plugin's files. The scopes are `repo` and `offline_access`.
+
+Writes are explicit. The repository and release forms are the preview: what they show is what the button creates. Release assets are never copied or staged — the Host streams the file from the path you give it. The model-facing `homepage` tool is **read-only** for GitHub (it reports the account and the first page of repositories) and is off by default.
+
+## Model-facing tool
+
+The plugin can expose one tool, `homepage`, so a session can read what the wall shows (balance, environment, device, DSH release, Skills, projects, storage, runtime, GitHub connection). It ships **off**: enabling it is an explicit choice on the Plugins page (`exposeTool`), because it reads this machine. `toolLanguage` picks the tool's language (`auto` follows the UI locale).
+
+## Extend the wall
+
+Any plugin that loads the client bundle can register cards through `globalThis.__DSH_HOMEPAGE__` (interface version `1`). See **[docs/card-api.md](docs/card-api.md)** for the card definition, the `api` object, controls, effects and the Remote endpoints.
+
+## Storage and footprint
+
+One directory, `<DSH_HOME>/storages/dsh-omihompage/` (`DSH_HOME` defaults to `~/.dsh`), holding the wall state, the balance ledger, the tool-usage index and the audit history. The GitHub Client ID and drafts live beside them under `github/`; the token itself lives only in the system credential store.
+
+Nothing runs in the background. Every reading is taken on demand when a card is open or the tool is called; a hidden card polls nothing, and a card covered by another card's expanded page stops its timer until it is visible again. The GitHub workbench (and its one runtime dependency, `undici`, used so the proxy environment is honoured) is loaded on the first GitHub call, so a profile that keeps the GitHub cards hidden never loads it.
+
+## Development
+
+```bash
+npm install
+npm run build          # regenerate lib/client.js from lib/framework.part.js + lib/cards/*
+npm run check:build    # fail when lib/client.js is stale
+npm test               # host, card and smoke tests; no browser needed
+```
+
+- One file per card in `lib/cards/`; a `_`-prefixed file is a shared partial.
+- `lib/client.js` is generated — never edit it by hand.
+- `lib/host/` holds the Host modules; `lib/host/github/` the GitHub workbench.
+- Everything user-visible is bilingual (`dict({ zh, en })` with identical key sets).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
