@@ -45,6 +45,7 @@ Fifteen built-in cards. Each preview gives the reading; click to expand the full
 | **Diagnostics** | Error sessions, aggregated tool failures, model failure reasons, repeated-failure evidence, and session log diagnosis/repair |
 | **Auto-continue** | Configurable retry and continuation recovery across transient model/network failures |
 | **Ghost & empty sessions** | Split root empty-session and orphan subagent-session statistics with safe two-step cleanup |
+| **Desktop maintenance** | Exit `dsh-auth-*` cookie cleanup, crash-log/backup retention, and one-shot startup DSH window maximization (Windows) |
 
 It also bundles session archive management (preserved at **Settings → Archived Sessions**: search, filter, preview, favorite, single/batch restore, archive by project, log repair, and cascading delete from the session context menu) and event-driven DSH Desktop exit maintenance (pruning stale loopback `dsh-auth-*` cookies and old crash logs without a resident background process).
 

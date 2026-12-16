@@ -1,6 +1,6 @@
 {
   "name": "dsh-omihompage",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "DeepSeek Harness plugin: a personal home page in the sidebar built from a composable card wall — sessions, projects, tool usage, device, storage, DSH cores, Skills, cost, and a GitHub workbench (account, repositories, releases, search) integrated as cards.",
   "keywords": [
     "dsh-plugin",

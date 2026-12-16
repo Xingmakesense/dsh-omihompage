@@ -222,7 +222,7 @@ bundle.apply(mockCtx)
 try {
   const surface = globalThis.__DSH_HOMEPAGE__
   const allCards = surface.list()
-  is(allCards.length, 17, 'all 17 shipped cards are registered')
+  is(allCards.length, 18, 'all 18 shipped cards are registered')
 
   // ----------------------------------------- 1. Every shipped card renders cleanly (no `api is not defined`)
   for (const card of allCards) {

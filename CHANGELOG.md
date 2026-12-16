@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.4
+
+### Added
+
+- **Desktop Maintenance card (`desktop-maintenance`)**:
+  - New shipped card on the homepage wall to inspect and control DSH Desktop lifecycle maintenance without any resident polling process.
+  - Shows Cookies DB size & exit-cleanup armed status, crash log and cookie backup counts/reclaimable totals, and DSH window maximization status.
+  - Provides persisted toggles (`<storageRoot>/desktop-maintenance.json`) for exit `dsh-auth-*` cookie pruning, startup crash-log/backup cleanup, startup DSH window auto-maximization, and retention counts (`crashKeep`, `backupKeep`), plus one-click manual clean and maximize buttons.
+- **DSH-only startup window maximization (`lib/host/desktop-maintenance.js`)**:
+  - Integrates the DSH-only half of `watch-and-maximize.ps1` into the plugin host (Windows): maximizes `DeepSeek Harness` once on startup without fighting manual restore/minimize and without touching any other application.
+  - Adds `homepage/desktopMaintenanceState`, `homepage/desktopMaintenanceSave`, and `homepage/desktopMaintenanceRun` endpoints.
+
 ## 0.3.3
 
 ### Added
