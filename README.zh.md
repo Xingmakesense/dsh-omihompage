@@ -24,7 +24,7 @@ dsh plugin --profile web add dsh-omihompage
 
 ## 卡片
 
-内置十四张卡片：预览态给读数，点开是完整视图。
+内置十五张卡片：预览态给读数，点开是完整视图。
 
 | 卡片 | 作用 |
 | --- | --- |
@@ -42,10 +42,11 @@ dsh plugin --profile web add dsh-omihompage
 | **工具用量** | 调用次数、出错率、参数与输出体积、估算 token 与耗时，可按项目筛选 |
 | **DSH 核心** | 上游提交与发布对比当前核心，一键更新 |
 | **技能** | 浏览与管理已装技能，发现并安装社区技能 |
+| **排查诊断** | 异常会话、工具报错聚合、模型失败原因、重复失败证据，以及会话只读诊断与原子修复 |
 
 ### GitHub 细节
 
-登录走 GitHub 的**设备授权**：注册一次 OAuth App（名称随意，勾选 Device Flow，主页 URL 填本仓库地址），把公开的 Client ID 粘贴到账号卡片，点「登录 GitHub」，再到 `github.com/login/device` 输入插件显示的设备码即可。令牌由系统凭据库加密保存（Windows DPAPI / macOS 钥匙串）并自动续期，插件文件里不保存任何令牌。授权范围为 `repo` 与 `offline_access`。
+登录走 GitHub 的**设备授权**：注册一次 OAuth App（名称随意，勾选 Device Flow，主页 URL 填你自己的主页地址，例如 `https://github.com/<你的用户名>`），把公开的 Client ID 粘贴到账号卡片，点「登录 GitHub」，再到 `github.com/login/device` 输入插件显示的设备码即可。令牌由系统凭据库加密保存（Windows DPAPI / macOS 钥匙串）并自动续期，插件文件里不保存任何令牌。授权范围为 `repo` 与 `offline_access`。
 
 写入是明确的：仓库表单与发布表单本身就是预览，表单显示什么，按钮就创建什么。发布附件从不复制或暂存，宿主直接从你给出的路径读取上传。面向模型的 `homepage` 工具对 GitHub 是**只读**的（报告账号与第一页仓库），并且默认关闭。
 

@@ -24,7 +24,7 @@ Or hand this repository's address to a DSH session and ask the Agent to install 
 
 ## Cards
 
-Fourteen built-in cards. Each preview gives the reading; click to expand the full view.
+Fifteen built-in cards. Each preview gives the reading; click to expand the full view.
 
 | Card | What it does |
 | --- | --- |
@@ -42,10 +42,11 @@ Fourteen built-in cards. Each preview gives the reading; click to expand the ful
 | **Tool usage** | Calls, error rate, argument and output volume, estimated tokens and time, per project |
 | **DSH core** | Upstream commits and releases versus the running core, one-click update |
 | **Skills** | Browse and manage installed Skills; discover and install community Skills |
+| **Diagnostics** | Error sessions, aggregated tool failures, model failure reasons, repeated-failure evidence, and session log diagnosis/repair |
 
 ### GitHub, in detail
 
-The login is GitHub's **Device Flow**: you register an OAuth App once (any name, Device Flow enabled, this repository's URL as the homepage), paste its public Client ID into the account card, click **Sign in**, and type the shown device code on `github.com/login/device`. The token is sealed by the system credential store — Windows DPAPI or the macOS Keychain — and renewed automatically; nothing is stored in the plugin's files. The scopes are `repo` and `offline_access`.
+The login is GitHub's **Device Flow**: you register an OAuth App once (any name, Device Flow enabled, your own homepage URL such as `https://github.com/<your-username>`), paste its public Client ID into the account card, click **Sign in**, and type the shown device code on `github.com/login/device`. The token is sealed by the system credential store — Windows DPAPI or the macOS Keychain — and renewed automatically; nothing is stored in the plugin's files. The scopes are `repo` and `offline_access`.
 
 Writes are explicit. The repository and release forms are the preview: what they show is what the button creates. Release assets are never copied or staged — the Host streams the file from the path you give it. The model-facing `homepage` tool is **read-only** for GitHub (it reports the account and the first page of repositories) and is off by default.
 

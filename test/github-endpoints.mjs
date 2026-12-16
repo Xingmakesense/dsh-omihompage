@@ -49,7 +49,7 @@ check(JSON.parse(await readFile(join(githubDir, 'oauth.json'), 'utf8')).clientId
 check((await api.githubState({})).clientId === 'Iv1.testclient123', 'the state reports the Client ID')
 
 // A login without network fails fast with the device-flow message, not a crash.
-await assert.rejects(api.githubLoginStart({}), /unavailable|unreachable|authorization service|ECONN|fetch failed|network/i)
+await assert.rejects(api.githubLoginStart({}), /unavailable|unreachable|authorization service|could not be resolved|DNS|ECONN|fetch failed|network/i)
 const after = await api.githubState({})
 check(['error', 'idle'].includes(after.login.state), 'a failed start leaves a readable login state: ' + after.login.state)
 

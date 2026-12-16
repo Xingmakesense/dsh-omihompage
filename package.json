@@ -1,6 +1,6 @@
 {
   "name": "dsh-omihompage",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DeepSeek Harness plugin: a personal home page in the sidebar built from a composable card wall — sessions, projects, tool usage, device, storage, DSH cores, Skills, cost, and a GitHub workbench (account, repositories, releases, search) integrated as cards.",
   "keywords": [
     "dsh-plugin",
@@ -76,7 +76,7 @@
   "scripts": {
     "build": "node scripts/build-client.mjs",
     "check:build": "node scripts/build-client.mjs --check",
-    "test": "node scripts/_check-hygiene.mjs && node test/validate-manifest.mjs && node test/endpoints.mjs && node test/standalone.mjs && node test/device-sampler.mjs && node test/dsh-sampler.mjs && node test/dsh-install.mjs && node test/audit-host.mjs && node test/audit-runner.mjs && node test/source-snapshot.mjs && node test/skill-host.mjs && node test/skill-sources.mjs && node test/collector.mjs && node test/collector-client.mjs && node test/actions.mjs && node test/session-card.mjs && node test/projects-host.mjs && node test/projects-card.mjs && node test/hygiene-host.mjs && node test/hygiene-card.mjs && node test/tool-usage-host.mjs && node test/tool-usage-card.mjs && node test/github-auth.mjs && node test/github-client.mjs && node test/github-inspect.mjs && node test/github-endpoints.mjs && node test/smoke-host.mjs && node test/smoke-client.mjs && node test/skill-card.mjs"
+    "test": "node scripts/_check-hygiene.mjs && node test/validate-manifest.mjs && node test/endpoints.mjs && node test/standalone.mjs && node test/device-sampler.mjs && node test/dsh-sampler.mjs && node test/dsh-install.mjs && node test/audit-host.mjs && node test/audit-runner.mjs && node test/source-snapshot.mjs && node test/skill-host.mjs && node test/skill-sources.mjs && node test/collector.mjs && node test/collector-client.mjs && node test/actions.mjs && node test/session-card.mjs && node test/projects-host.mjs && node test/projects-card.mjs && node test/hygiene-host.mjs && node test/hygiene-card.mjs && node test/tool-usage-host.mjs && node test/tool-usage-card.mjs && node test/diagnostics-host.mjs && node test/diagnostics-card.mjs && node test/github-auth.mjs && node test/github-client.mjs && node test/github-inspect.mjs && node test/github-endpoints.mjs && node test/github-cards-regression.mjs && node test/smoke-host.mjs && node test/smoke-client.mjs && node test/skill-card.mjs"
   },
   "optionalDependencies": {
     "undici": "^7.30.2"

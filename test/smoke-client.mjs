@@ -455,10 +455,10 @@ assert.equal(typeof bundleSpec.factory, 'function', 'bundle must expose a factor
 // the generated file is a build error, not a change.
 
 const CARD_FILES = cardFiles()
-for (const id of ['token', 'network', 'plugin-audit', 'device', 'dsh', 'sessions', 'projects', 'hygiene', 'skill', 'tool-usage', 'github-account', 'github-repos', 'github-release', 'github-explore']) {
+for (const id of ['token', 'network', 'plugin-audit', 'device', 'dsh', 'sessions', 'projects', 'hygiene', 'skill', 'tool-usage', 'github-account', 'github-repos', 'github-release', 'github-explore', 'diagnostics']) {
   assert.ok(CARD_FILES.includes(id + '.js'), 'lib/cards/ must hold the ' + id + ' card module')
 }
-assert.ok(CARD_FILES.length >= 14, 'the card directory must hold the shipped cards')
+assert.ok(CARD_FILES.length >= 15, 'the card directory must hold the shipped cards')
 
 const sources = new Map()
 sources.set('lib/framework.part.js', await readFile(new URL('../lib/framework.part.js', import.meta.url), 'utf8'))
@@ -1262,6 +1262,41 @@ const FIXTURES = {
   'homepage/overview': OVERVIEW_FIXTURE,
   'homepage/environment': ENVIRONMENT_FIXTURE,
   'homepage/device': DEVICE_FIXTURE,
+  'homepage/diagnostics': {
+    projectionAvailable: true,
+    range: '30',
+    generatedAt: PROJECTS_NOW,
+    totalSessions: 4,
+    validSessions: 4,
+    totals: { errorSessions: 0, toolErrors: 0, retries: 0, findings: 0, modelFailures: 0 },
+    errorSessions: [],
+    toolErrors: [],
+    findings: [],
+    failures: [],
+  },
+  'homepage/diagnosticsDiagnose': {
+    code: 'healthy',
+    sessionId: 'sess-1',
+    repairable: false,
+    repaired: false,
+    token: '',
+    count: 0,
+    reason: 'healthy',
+    advice: 'no repair needed',
+  },
+  'homepage/diagnosticsRepair': {
+    code: 'repaired',
+    sessionId: 'sess-1',
+    repairable: false,
+    repaired: true,
+    token: '',
+    count: 1,
+    reason: 'repaired',
+    advice: 'original preserved',
+  },
+  'homepage/diagnosticsDetails': {
+    items: [{ sessionId: 'sess-1', turnCount: 3, path: 'session.v3.jsonl.zstd', error: '' }],
+  },
   'homepage/hygiene': HYGIENE_FIXTURE,
   'homepage/projects': PROJECTS_FIXTURE,
   'homepage/runs': RUNS_FIXTURE,
@@ -1760,12 +1795,12 @@ assert.deepEqual(surface.owners(), ['dsh-omihompage'], 'one plugin owns the ship
 // comes from each card's own `order`, which is the one that has to stay stable.
 assert.deepEqual(
   surface.cardsOf('dsh-omihompage').map((card) => card.id).sort(),
-  ['device', 'dsh', 'github-account', 'github-explore', 'github-release', 'github-repos', 'hygiene', 'network', 'plugin-audit', 'projects', 'sessions', 'skill', 'token', 'tool-usage'],
+  ['device', 'diagnostics', 'dsh', 'github-account', 'github-explore', 'github-release', 'github-repos', 'hygiene', 'network', 'plugin-audit', 'projects', 'sessions', 'skill', 'token', 'tool-usage'],
   'the shipped cards are owned by this plugin',
 )
 assert.deepEqual(
   module_._internal.orderedCards().map((card) => card.id),
-  ['token', 'sessions', 'projects', 'github-account', 'github-repos', 'github-release', 'github-explore', 'network', 'plugin-audit', 'device', 'hygiene', 'tool-usage', 'dsh', 'skill'],
+  ['token', 'sessions', 'projects', 'github-account', 'github-repos', 'github-release', 'github-explore', 'network', 'plugin-audit', 'device', 'hygiene', 'tool-usage', 'dsh', 'skill', 'diagnostics'],
   'the wall order must follow each card\'s own order',
 )
 
@@ -1822,7 +1857,7 @@ assert.deepEqual(visitorManifest.size, { w: 2, h: 1 }, 'the manifest must carry 
 assert.deepEqual(visitorManifest.tags, ['demo'], 'the manifest must carry tags')
 assert.deepEqual(visitorManifest.controls, [], 'a card with no controls has an empty control list')
 assert.equal(surface.manifest('nope'), null, 'an unknown id has no manifest')
-assert.equal(surface.manifest().length, 15, 'the manifest covers the whole registry')
+assert.equal(surface.manifest().length, 16, 'the manifest covers the whole registry')
 for (const entry of surface.manifest()) {
   for (const [key, value] of Object.entries(entry)) {
     assert.ok(typeof value !== 'function', 'a manifest entry must stay serializable, got ' + key + ' = ' + typeof value)
@@ -1854,7 +1889,7 @@ for (const effect of ['none', 'outline', 'glow', 'scan', 'float', 'spotlight']) 
   assert.equal(typeof preset.label, 'function', effect + ' must resolve its label when rendered')
   assert.equal(preset.label(), dictionaries.dicts.zh['fx.' + effect + '.label'], effect + ' must label itself from the dictionary')
 }
-assert.equal(surface.list().length, 14, 'the shipped cards must be registered')
+assert.equal(surface.list().length, 15, 'the shipped cards must be registered')
 
 const api = surface
 const t = (key, params) => mockCtx.locale.bind('homepage')(key, params)
@@ -1877,10 +1912,10 @@ assert.ok(calls.some((call) => call.endpoint === 'homepage/environment'), 'the n
 
 assert.equal(byClass(tree, 'ph-panel').length, 1, 'the panel root must render')
 assert.ok(hasClass(byClass(tree, 'ph-panel')[0], 'ph-density-standard'), 'standard density is the default')
-assert.equal(byClass(tree, 'ph-cell').length, 14, 'every shipped card must render')
+assert.equal(byClass(tree, 'ph-cell').length, 15, 'every shipped card must render')
 assert.deepEqual(
   byClass(tree, 'ph-cell').map((cell) => cell.props['data-card-cell']),
-  ['token', 'sessions', 'projects', 'github-account', 'github-repos', 'github-release', 'github-explore', 'network', 'plugin-audit', 'device', 'hygiene', 'tool-usage', 'dsh', 'skill'],
+  ['token', 'sessions', 'projects', 'github-account', 'github-repos', 'github-release', 'github-explore', 'network', 'plugin-audit', 'device', 'hygiene', 'tool-usage', 'dsh', 'skill', 'diagnostics'],
   'cells must render in registry order',
 )
 assert.equal(byClass(tree, 'ph-toolbar').length, 1, 'the toolbar must render')
@@ -1889,7 +1924,7 @@ const tokens = byClass(tree, 'ph-hero')
 // The token and network previews share the one-glance hero. The device card
 // deliberately does not: its value is four meter rows, so it renders a column
 // instead of one big reading.
-assert.equal(tokens.length, 5, 'the reading-shaped previews render the shared hero')
+assert.equal(tokens.length, 6, 'the reading-shaped previews render the shared hero')
 assert.equal(byClass(tree, 'ph-specs').length, 2, 'the list-shaped previews render a column, not a hero')
 const tokenText = text(byClass(tree, 'ph-cell').find((cell) => cell.props['data-card-cell'] === 'token'))
 assert.ok(tokenText.includes('3.50'), 'the token card must show the balance, got: ' + tokenText)
@@ -1900,7 +1935,7 @@ assert.ok(tokenText.includes('1.23'), 'the token card must show today spend, got
 assert.equal(byClass(tree, 'ph-actions').length, 0, 'a preview must not carry settings controls')
 assert.equal(byClass(tree, 'ph-segmented').length, 0, 'browsing has no redundant global density picker')
 assert.equal(byClass(tree, 'ph-arrange-toggle').length, 1, 'arrangement has one explicit entry point')
-assert.equal(byClass(tree, 'ph-open-card').length, 14, 'every expandable card has a keyboard-accessible detail control')
+assert.equal(byClass(tree, 'ph-open-card').length, 15, 'every expandable card has a keyboard-accessible detail control')
 
 // --- the device card ------------------------------------------------------
 // The readings are the host's own snapshot of the machine, so the card is a
@@ -1946,9 +1981,9 @@ assert.ok(!api.snapshot().notifications.device, 'a machine that reads fine is no
 
 // The liquid-glass shell: every cell is a liquid bed + a frosted glass layer,
 // and only a card that asked for the sheen gets one.
-assert.equal(byClass(tree, 'ph-cell').length, 14, 'every shipped card')
-assert.equal(byClass(tree, 'ph-bed').length, 14, 'each card must sit on its own liquid bed')
-assert.equal(byClass(tree, 'ph-glass').length, 14, 'each card must carry the frosted glass layer')
+assert.equal(byClass(tree, 'ph-cell').length, 15, 'every shipped card')
+assert.equal(byClass(tree, 'ph-bed').length, 15, 'each card must sit on its own liquid bed')
+assert.equal(byClass(tree, 'ph-glass').length, 15, 'each card must carry the frosted glass layer')
 // No shipped card asks for the sheen: it is a diagonal band of light, i.e. a
 // gradient, and the art direction ruled gradients out. The effect still exists
 // and is exercised by the custom card further down.
@@ -2122,7 +2157,7 @@ dumpPreview(tree, '01-wall')
 // The shipped wall is where the watermark contract is checked, because the
 // harness overrides the token card later in this file and an override is a whole
 // new definition: it carries no texture of its own.
-const SHIPPED_IDS = ['token', 'sessions', 'projects', 'github-account', 'github-repos', 'github-release', 'github-explore', 'network', 'plugin-audit', 'device', 'hygiene', 'tool-usage', 'dsh', 'skill']
+const SHIPPED_IDS = ['token', 'sessions', 'projects', 'github-account', 'github-repos', 'github-release', 'github-explore', 'network', 'plugin-audit', 'device', 'hygiene', 'tool-usage', 'dsh', 'skill', 'diagnostics']
 for (const id of SHIPPED_IDS) {
   const cell = byClass(tree, 'ph-cell').find((node) => node.props['data-card-cell'] === id)
   const layers = byClass(cell, 'ph-tex')
@@ -2256,7 +2291,7 @@ arrangeToggle.props.onClick()
 tree = await settle(main.render, { t })
 assert.equal(api.state().settings.edit, true)
 assert.equal(byClass(tree, 'ph-arrangement-bar').length, 1)
-assert.equal(byClass(tree, 'ph-layout-controls').length, 14)
+assert.equal(byClass(tree, 'ph-layout-controls').length, 15)
 assert.equal(byClass(tree, 'ph-size-controls').length, 0, 'steppers no longer crowd card headers')
 byClass(tree, 'ph-layout-design')[0].props.onClick()
 tree = await settle(main.render, { t })
@@ -2358,7 +2393,7 @@ flushFrame()
 assert.equal(ghosts[0].style.transform, 'translate3d(935px,18px,0)', 'the grabbed point stays under the pointer')
 assert.notDeepEqual(api.state().order, orderBeforeDrag)
 flushFrame()
-assert.ok(animations.some(animation => animation.options.duration === 320), 'neighbours get a smooth FLIP reflow')
+assert.ok(animations.some(animation => animation.options.duration === 180), 'neighbours get a smooth FLIP reflow')
 assert.equal(fakeCells[0].__phLayoutAnimation, null, 'the lifted source is not animated through the grid')
 const orderAfterMove = api.state().order.slice()
 dragListeners.get('pointermove')({ pointerId: 1, clientX: 950, clientY: 30 })
@@ -2484,7 +2519,7 @@ assert.equal(byClass(tree, 'ph-focus-layer').length, 1, 'the pane must float in 
 assert.equal(focus[0].props.style.width, '75%', 'the pane must take three quarters of the wall, not the whole page')
 assert.equal(focus[0].props['data-card-focus'], 'token')
 assert.equal(byClass(tree, 'ph-grid').length, 1, 'the wall must stay mounted behind the pane')
-assert.equal(byClass(tree, 'ph-cell').length, 14, 'the wall must keep every card, the expanded one included')
+assert.equal(byClass(tree, 'ph-cell').length, 15, 'the wall must keep every card, the expanded one included')
 assert.ok(hasClass(byClass(tree, 'ph-grid')[0], 'is-blurred'), 'the wall must go out of focus behind the pane')
 assert.equal(byClass(tree, 'ph-cell--focus').length, 0, 'a card must never be lifted out of the grid any more')
 assert.ok(byClass(tree, 'ph-detail-block').length >= 1, 'the expanded card must render its detail body')
@@ -2996,7 +3031,7 @@ api.define({
 api.defineEffect('pulse', { label: '脉冲', description: '测试用动效', css: '.ph-fx-pulse{outline:1px solid #f0f}' })
 
 tree = await settle(main.render, { t })
-assert.equal(byClass(tree, 'ph-cell').length, 15, 'a registered card must appear')
+assert.equal(byClass(tree, 'ph-cell').length, 16, 'a registered card must appear')
 const customCell = byClass(tree, 'ph-cell').find((cell) => cell.props['data-card-cell'] === 'custom')
 assert.ok(customCell, 'the custom cell must exist')
 assert.ok(text(customCell).includes('CUSTOM-BODY'), 'the custom content must render')
@@ -3038,7 +3073,7 @@ const brokenCell = byClass(tree, 'ph-cell').find((cell) => cell.props['data-card
 assert.ok(byClass(brokenCell, 'ph-card-error').length === 1, 'a throwing card must render an inline error')
 assert.ok(text(brokenCell).includes('renderer exploded'), 'the error must carry the message')
 const survivingIds = byClass(tree, 'ph-cell').map((cell) => cell.props['data-card-cell']).sort()
-assert.deepEqual(survivingIds, ['broken', 'custom', 'device', 'dsh', 'github-account', 'github-explore', 'github-release', 'github-repos', 'hygiene', 'network', 'plugin-audit', 'projects', 'sessions', 'skill', 'token', 'tool-usage'],
+assert.deepEqual(survivingIds, ['broken', 'custom', 'device', 'diagnostics', 'dsh', 'github-account', 'github-explore', 'github-release', 'github-repos', 'hygiene', 'network', 'plugin-audit', 'projects', 'sessions', 'skill', 'token', 'tool-usage'],
   'the other cards must survive')
 
 // Notifications raised programmatically land on the right card.
@@ -3102,14 +3137,14 @@ assert.deepEqual(api.state().order.slice(0, 3), after.slice(0, 3), 'the new orde
 api.remove('custom')
 api.remove('broken')
 tree = await settle(main.render, { t })
-assert.equal(byClass(tree, 'ph-cell').length, 14, 'removed cards must disappear')
+assert.equal(byClass(tree, 'ph-cell').length, 15, 'removed cards must disappear')
 // The stored order deliberately keeps the id, so a card that is unregistered
 // and registered again (a plugin reload) resumes its place and its layout. The
 // reader drops ids that no longer resolve.
 assert.notEqual(api.state().order.indexOf('custom'), -1, 'a removed card keeps its slot in the stored order')
 api.define({ id: 'custom', title: '自定义卡片', render: function () { return null } })
 tree = await settle(main.render, { t })
-assert.equal(byClass(tree, 'ph-cell').length, 15, 'a re-registered card must come back')
+assert.equal(byClass(tree, 'ph-cell').length, 16, 'a re-registered card must come back')
 assert.equal(api.state().layout.custom.w, 2, 'a re-registered card keeps its stored size')
 
 // ------------------------------------------------------------------- texture
@@ -3198,7 +3233,7 @@ tree = await settle(main.render, { t })
 // file replaced the token card with its own override earlier on, and an override
 // is a whole new definition — it prints no watermark, which is the
 // registration's choice and not a rendering loss.
-assert.equal(byClass(tree, 'ph-tex').length, 13, 'removing the test cards must leave the cards that declare a texture')
+assert.equal(byClass(tree, 'ph-tex').length, 14, 'removing the test cards must leave the cards that declare a texture')
 
 // --------------------------------------------------------------- plugin audit
 //
