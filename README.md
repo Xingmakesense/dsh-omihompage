@@ -40,9 +40,13 @@ Fifteen built-in cards. Each preview gives the reading; click to expand the full
 | **Device** | CPU, memory, GPU/VRAM and disk |
 | **DSH storage** | Size of the DSH home, what can be reclaimed, old-log cleanup |
 | **Tool usage** | Calls, error rate, argument and output volume, estimated tokens and time, per project |
-| **DSH core** | Upstream commits and releases versus the running core, one-click update |
+| **DSH core** | Upstream commits and releases versus the running core, homepage plugin version, one-click update |
 | **Skills** | Browse and manage installed Skills; discover and install community Skills |
 | **Diagnostics** | Error sessions, aggregated tool failures, model failure reasons, repeated-failure evidence, and session log diagnosis/repair |
+| **Auto-continue** | Configurable retry and continuation recovery across transient model/network failures |
+| **Ghost & empty sessions** | Split root empty-session and orphan subagent-session statistics with safe two-step cleanup |
+
+It also bundles session archive management (preserved at **Settings → Archived Sessions**: search, filter, preview, favorite, single/batch restore, archive by project, log repair, and cascading delete from the session context menu) and event-driven DSH Desktop exit maintenance (pruning stale loopback `dsh-auth-*` cookies and old crash logs without a resident background process).
 
 ### GitHub, in detail
 
@@ -106,4 +110,5 @@ npm test               # host, card and smoke tests; no browser needed
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+- `dsh-omihompage`: MIT — see [LICENSE](LICENSE).
+- `vendor/archive-manager` (`@michengai/dsh-archive-manager`): Apache-2.0 — see `vendor/archive-manager/LICENSE` and `vendor/archive-manager/MODIFICATIONS.md`.

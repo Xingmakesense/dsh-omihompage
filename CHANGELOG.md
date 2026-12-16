@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.3
+
+### Added
+
+- **Session archive & cascading delete (merged from `dsh-cockpit`)**:
+  - Vendors `@michengai/dsh-archive-manager` (Apache-2.0, `vendor/archive-manager/`) and mounts its host overlay and client UI, keeping the archived conversations entry point unchanged at **Settings → Archived Sessions** (`settings.section`, `archived-sessions`).
+  - Preserves search, filter, preview, favorite, single/batch restore, archive-by-project, log diagnosis/repair, and right-click context menu cascading session delete.
+  - Omits the duplicate archive-page empty-session cleanup block and HTTP route; keeps the homepage **Ghost & Empty Sessions** card, which delegates to the mounted `workspaceRegistry` for archive-consistent deletion.
+- **DSH Desktop profile exit maintenance (`lib/host/desktop-maintenance.js`, `lib/host/cookie-prune-worker.mjs`)**:
+  - Replaces the external resident exit-cleanup script with an event-driven, zero-idle-overhead host lifecycle hook: deferred one-shot cleanup of old `crash-*.log` reports (keeps newest 3) and cookie backups (keeps newest 5), plus a bounded detached one-shot Node.js `node:sqlite` worker on exit that waits for DSH Desktop to close before pruning loopback `dsh-auth-*` cookies to prevent HTTP 431 startup auth failures.
+- **Homepage plugin version on the DSH Core card**:
+  - Displays the running `dsh-omihompage` version (`v0.3.3`) in both the compact card preview and the expanded detail view (reported by `homepage/dshLocal` with build-time fallback).
+
+### Performance
+
+- **Client CPU & GPU**:
+  - Added a shared `visibilitychange` observer that pauses all `useRemote` polling timers, `useClock` timers, and infinite CSS animations while the window/tab is hidden, resuming smoothly when visible again.
+  - Eliminated redundant pre-fetch and unchanged-payload React re-renders on silent background polls in `useRemote`.
+  - Fixed `auto-continue` and `ghost-sessions` card `useRemote` options (`refreshMs` / `busy`) and added missing `paused` forwarding to `dshLocal` in the DSH Core preview.
+- **Host disk, memory & CPU**:
+  - Skipped spawning `git` subprocesses for workspaces whose directory is `missing-dir`; tuned `projects` collector TTL (`15s → 45s`), `hygiene` (`120s → 300s`, `STAT_BATCH 64 → 32`), and `toolUsage` (`60s → 120s`).
+  - Added `(mtimeMs, size)`-keyed in-memory caches for `tool-usage.json` and `home-state.json` to eliminate repeated disk reads and `JSON.parse` overhead on steady-state polls.
+  - Rewrote `estimateTokens` as a zero-allocation `charCodeAt` loop.
+  - Trimmed bulky per-core arrays and static metadata from `device` history ring entries, lowered default history cap (`120 → 60`), and cached default `statfs` disk probes for 30 s.
+  - Ensured `collector.dispose()` runs cleanly on plugin fiber disposal.
+
 ## 0.1.0
 
 The first version meant for other people to install: no hard dependency, one

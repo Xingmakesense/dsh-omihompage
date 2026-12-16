@@ -28,8 +28,21 @@ import { DEFAULT_AUDIT_INSTRUCTIONS } from '../lib/audit-instructions.js'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const frameworkPath = join(root, 'lib', 'framework.part.js')
 const cardsDir = join(root, 'lib', 'cards')
+const archiveClientPath = join(root, 'vendor', 'archive-manager', 'lib', 'client.js')
+const packageJsonPath = join(root, 'package.json')
 const outPath = join(root, 'lib', 'client.js')
 const MARKER = '    /* @cards */'
+const VERSION_MARKER = "/* @plugin-version */ ''"
+
+/** @returns the package version string from package.json. */
+export function readPluginVersion(path = packageJsonPath) {
+  try {
+    const pkg = JSON.parse(readFileSync(path, 'utf8'))
+    return typeof pkg.version === 'string' ? pkg.version.trim() : ''
+  } catch {
+    return ''
+  }
+}
 
 /** @returns the partial source files (`_`-prefixed), spliced before the cards. */
 export function partialFiles(dir = cardsDir) {
@@ -79,14 +92,15 @@ function stripHeader(source) {
 }
 
 /**
- * @param options - `{ framework, cards }`: the framework source and the card
- *   sources keyed by filename.
+ * @param options - `{ framework, cards, partials, vendor, pluginVersion }`: the
+ *   framework source, card sources keyed by filename, optional vendored
+ *   archive-manager client bundle, and optional plugin version string.
  * @returns the artifact text.
  */
-export function compose({ framework, cards, partials = [] }) {
+export function compose({ framework, cards, partials = [], vendor = '', pluginVersion = readPluginVersion() }) {
   // Normalized once, here, so the artifact is a function of the committed text
   // and not of the line endings the worktree happens to hold.
-  const source = normalizeEol(framework)
+  const source = normalizeEol(framework).replace(VERSION_MARKER, () => JSON.stringify(String(pluginVersion || '')))
   const count = source.split(MARKER).length - 1
   if (count !== 1) throw new Error('framework.part.js must contain exactly one ' + MARKER + ' marker, found ' + count)
   if (cards.length === 0) throw new Error('no card sources found in ' + cardsDir)
@@ -102,34 +116,48 @@ export function compose({ framework, cards, partials = [] }) {
   const banner = '/**\n'
     + ' * dsh-omihompage — Client half. GENERATED FILE — do not edit.\n'
     + ' *\n'
-    + ' * Built by scripts/build-client.mjs from lib/framework.part.js plus every\n'
-    + ' * module in lib/cards/ (one file per card, spliced in filename order). Run\n'
-    + ' * `npm run build` after changing either, and `npm run check:build` before\n'
-    + ' * shipping: it fails while this file is out of date. Line endings are\n'
-    + ' * normalized on both sides, so a CRLF worktree cannot stale this file.\n'
+    + ' * Built by scripts/build-client.mjs from vendor/archive-manager/lib/client.js,\n'
+    + ' * lib/framework.part.js, and every module in lib/cards/ (one file per card,\n'
+    + ' * spliced in filename order). Run `npm run build` after changing any source,\n'
+    + ' * and `npm run check:build` before shipping: it fails while this file is out\n'
+    + ' * of date. Line endings are normalized on both sides, so a CRLF worktree\n'
+    + ' * cannot stale this file.\n'
     + ' *\n'
     + ' * The card sources are the finished text of each module, so read those for\n'
     + ' * anything below the framework: lib/cards/' + cards.map(([name]) => name).join(', lib/cards/') + '\n'
     + ' */\n'
 
+  const vendorSource = vendor ? normalizeEol(vendor).trimEnd() : ''
+  if (vendorSource && !vendorSource.includes('id: "@michengai/dsh-archive-manager"')) {
+    throw new Error('vendor archive-manager client no longer registers the @michengai/dsh-archive-manager module id')
+  }
+
   // The replacement must be a function: a card may legitimately contain `$&`
   // (a RegExp escape, for example), and String.replace would expand it into the
   // marker itself — a corruption that still parses, so only a diff or a
   // composition test catches it.
-  return banner + source.replace(MARKER, () => spliced.trimEnd())
+  const homepageBundle = source.replace(MARKER, () => spliced.trimEnd())
+  return banner + (vendorSource ? vendorSource + '\n' : '') + homepageBundle
 }
 
-/** @returns `{ artifact, framework, cards }` read from disk. */
+/** @returns `{ framework, cards, partials, vendor, pluginVersion }` read from disk. */
 export function readSources() {
   const framework = readFileSync(frameworkPath, 'utf8')
   const read = (names) => names.map((name) => [name, readFileSync(join(cardsDir, name), 'utf8')])
-  return { framework, cards: read(cardFiles()), partials: read(partialFiles()) }
+  const vendor = existsSync(archiveClientPath) ? readFileSync(archiveClientPath, 'utf8') : ''
+  return {
+    framework,
+    cards: read(cardFiles()),
+    partials: read(partialFiles()),
+    vendor,
+    pluginVersion: readPluginVersion(),
+  }
 }
 
 const invokedDirectly = process.argv[1] ? import.meta.url === pathToFileURL(process.argv[1]).href : false
 if (invokedDirectly) {
-  const { framework, cards, partials } = readSources()
-  const artifact = compose({ framework, cards, partials })
+  const { framework, cards, partials, vendor, pluginVersion } = readSources()
+  const artifact = compose({ framework, cards, partials, vendor, pluginVersion })
   if (process.argv.includes('--check')) {
     const current = existsSync(outPath) ? readFileSync(outPath, 'utf8') : ''
     // Compare with line endings normalized: a CRLF checkout of a committed LF

@@ -145,6 +145,7 @@ globalThis.document = globalThis.document || { head: { appendChild() {} }, getEl
 let bundle = null
 globalThis.window.__ModuleLoader__ = {
   load(entry) {
+    if (entry.id !== 'dsh-omihompage') return
     bundle = entry.factory((id) => {
       if (id === 'react') return React
       if (id === '@deepseek-ai/dsh-client-ui-primitives') return createUiPrimitives(React)

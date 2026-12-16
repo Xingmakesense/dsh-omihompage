@@ -40,9 +40,13 @@ dsh plugin --profile web add dsh-omihompage
 | **设备状态** | CPU、内存、GPU/显存与磁盘 |
 | **DSH 存储** | DSH 主目录体积、可清理量与旧日志清理 |
 | **工具用量** | 调用次数、出错率、参数与输出体积、估算 token 与耗时，可按项目筛选 |
-| **DSH 核心** | 上游提交与发布对比当前核心，一键更新 |
+| **DSH 核心** | 上游提交与发布对比当前核心、主页插件版本号与一键更新 |
 | **技能** | 浏览与管理已装技能，发现并安装社区技能 |
 | **排查诊断** | 异常会话、工具报错聚合、模型失败原因、重复失败证据，以及会话只读诊断与原子修复 |
+| **自动续轮** | 针对网络/服务端瞬时异常的可配置重试与自动续轮恢复 |
+| **幽灵与空会话** | 分离统计空主会话与孤立子会话，支持安全二次确认清理 |
+
+此外还内置了会话归档管理（保持原入口「设置 → 归档会话」：检索、筛选、预览、收藏、单条与批量恢复、按项目归档、日志诊断修复，以及会话右键菜单级联删除）与事件驱动的 DSH Desktop 退出维护（无需常驻后台进程，安全清理本地累积的 `dsh-auth-*` Cookie 与过期崩溃日志）。
 
 ### GitHub 细节
 
@@ -98,4 +102,5 @@ npm test               # 宿主、卡片与冒烟测试，无需浏览器
 
 ## 许可证
 
-MIT —— 见 [LICENSE](LICENSE)。
+- `dsh-omihompage`：MIT —— 见 [LICENSE](LICENSE)。
+- `vendor/archive-manager`（`@michengai/dsh-archive-manager`）：Apache-2.0 —— 见 `vendor/archive-manager/LICENSE` 与 `vendor/archive-manager/MODIFICATIONS.md`。
