@@ -115,8 +115,21 @@ try {
     '.ph-stage must grow freely vertically')
   assert.ok(!framework.includes('max-height:70%') && !framework.includes('max-height:75%'),
     '.ph-studio must not cap vertical height at 70%/75%')
+  assert.ok(framework.includes("'--ph-row-span': String(span.h)"),
+    '.ph-cell must expose --ph-row-span so multi-row cards on the last row expand downward')
+  assert.ok(framework.includes('min-height:calc(var(--ph-row,128px) * var(--ph-row-span,1) + var(--ph-gap,14px) * (var(--ph-row-span,1) - 1))'),
+    '.ph-shell min-height must scale with --ph-row-span')
 
-  console.log('auto-continue: host recovery, persistence, disposal and unrestricted homepage height checks passed')
+  // 6. Verify autoContinueSave / autoContinueDismiss always wrap payload in { options: ... } for typert gateway
+  const acCard = readFileSync(new URL('../lib/cards/auto-continue.js', import.meta.url), 'utf8')
+  assert.ok(acCard.includes("remoteCall('homepage/autoContinueSave', { options: payload })"),
+    'autoContinueSave must pass { options: payload } to match typert descriptor')
+  assert.ok(acCard.includes("remoteCall('homepage/autoContinueDismiss', { options: { clearAll: true } })"),
+    'autoContinueDismiss clearAll must pass { options: ... }')
+  assert.ok(acCard.includes("remoteCall('homepage/autoContinueDismiss', { options: { id: n.id } })"),
+    'autoContinueDismiss id must pass { options: ... }')
+
+  console.log('auto-continue: host recovery, persistence, disposal, typert options envelope and unrestricted multi-row height checks passed')
 } finally {
   await rm(dir, { recursive: true, force: true })
 }
